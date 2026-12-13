@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="jakarta.faces.core">
+<h:head>
+    <meta charset="UTF-8" />
+    <title>Специальные операции</title>
+</h:head>
+<h:body>
+    <h1>Специальные операции</h1>
+
+    <!--обратно на главную-->
+    <p:button outcome="index" value="На главную" icon="pi pi-home" />
+
+    <h:form>
+        <p:panel header="Среднее значение Impact Speed">
+            <p:commandButton value="Рассчитать" action="#{specialBean.calculateAverage}" update="resultPanel" />
+            <p:outputPanel id="resultPanel">
+                <h:outputText value="Среднее значение: #{specialBean.averageImpactSpeed}"
+                              rendered="#{specialBean.averageImpactSpeed != null}"/>
+            </p:outputPanel>
+        </p:panel>
+        <p:panel header="Количество героев с определенным оружием">
+            <p:outputLabel for="weaponSelect" value="Выберите оружие: " />
+            <p:selectOneMenu id="weaponSelect" value="#{specialBean.searchWeaponType}">
+                <f:selectItems value="#{specialBean.weaponTypes}" var="w" itemLabel="#{w}" itemValue="#{w}"/>
+            </p:selectOneMenu>
+
+            <p:commandButton value="Посчитать" action="#{specialBean.countByWeapon}" update="weaponResult" />
+
+            <p:outputPanel id="weaponResult">
+                <h:outputText value="Найдено объектов: #{specialBean.weaponCount}"
+                              rendered="#{specialBean.weaponCount != null}"/>
+            </p:outputPanel>
+        </p:panel>
+        <p:panel header="Герои с оружием &quot;больше&quot; заданного">
+            <p:outputLabel for="weaponGreaterSelect" value="Выберите оружие: " />
+            <p:selectOneMenu id="weaponGreaterSelect" value="#{specialBean.greaterThanWeaponType}">
+                <f:selectItems value="#{specialBean.weaponTypes}" var="w" itemLabel="#{w}" itemValue="#{w}"/>
+            </p:selectOneMenu>
+
+            <p:commandButton value="Найти" action="#{specialBean.findGreaterWeapons}" update="greaterResult" />
+
+            <p:outputPanel id="greaterResult">
+                <!--резы-->
+                <p:dataTable value="#{specialBean.greaterWeaponsResult}" var="h"
+                             rendered="#{not empty specialBean.greaterWeaponsResult}">
+                    <p:column headerText="ID">#{h.id}</p:column>
+                    <p:column headerText="Имя">#{h.name}</p:column>
+                    <p:column headerText="Оружие">#{h.weaponType}</p:column>
+                </p:dataTable>
+
+                <h:outputText value="Ничего не найдено"
+                              rendered="#{specialBean.greaterWeaponsResult != null and empty specialBean.greaterWeaponsResult}"/>
+            </p:outputPanel>
+        </p:panel>
+        <p:panel header="Поменять всем настроение на печальное (SORROW)">
+            <p:commandButton value="Сделать всех печальными"
+                             action="#{specialBean.makeAllSad}"
+                             update="moodResult" />
+
+            <p:outputPanel id="moodResult">
+                <h:outputText value="Обновлено героев: #{specialBean.updatedCount}"
+                              rendered="#{specialBean.updatedCount != null}"/>
+            </p:outputPanel>
+        </p:panel>
+
+        <p:panel header="Пересадить героев без машины на Lada Kalina">
+            <p:commandButton value="Выдать всем Lada Kalina"
+                             action="#{specialBean.giveLadas}"
+                             update="ladaResult" />
+
+            <p:outputPanel id="ladaResult">
+                <h:outputText value="Пересажено героев: #{specialBean.ladaCount}"
+                              rendered="#{specialBean.ladaCount != null}"/>
+            </p:outputPanel>
+        </p:panel>
+    </h:form>
+</h:body>
+</html>
