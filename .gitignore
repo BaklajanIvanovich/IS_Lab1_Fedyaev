@@ -45,3 +45,4 @@ wildfly-*/
 *.log
 Теория Лаб_1.md
 build/.
+.idea/

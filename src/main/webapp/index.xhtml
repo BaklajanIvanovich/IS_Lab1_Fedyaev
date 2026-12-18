@@ -6,107 +6,132 @@
 <h:head>
     <meta charset="UTF-8" />
     <title>Human Being System</title>
-
-    <script>
-        // <![CDATA[
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'submit' && e.target.type !== 'button') {
-                e.preventDefault();
-                e.target.blur();
-            }
-        });
-        // ]]>
-    </script>
+    <style>
+        .ui-dialog-content {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+    </style>
 </h:head>
 <h:body>
     <h1>Список героев</h1>
 
     <h:form id="mainForm">
-
         <p:toolbar>
             <p:toolbarGroup>
                 <p:commandButton value="Создать героя" icon="pi pi-plus"
                                  action="#{humanBeingBean.openNew}"
                                  update=":mainForm:dialog"
                                  oncomplete="PF('humanDialog').show()"/>
-                <p:button outcome="special"
-                          value="Спец. операции" icon="pi pi-cog"
-                          styleClass="ui-button-secondary"/>
+
+                <p:button outcome="special" value="Спец. операции"
+                          icon="pi pi-cog" styleClass="ui-button-secondary"/>
             </p:toolbarGroup>
         </p:toolbar>
 
         <p:growl id="messages" showDetail="true" />
 
-        <!-- Таблица -->
-        <p:dataTable var="h" value="#{humanBeingBean.humans}"
+        <p:dataTable id="humansTable"
+                     var="h" value="#{humanBeingBean.humans}"
                      paginator="true" rows="10"
-                     paginatorPosition="bottom"
                      filteredValue="#{humanBeingBean.filteredHumans}">
 
             <p:column headerText="ID" sortBy="#{h.id}">#{h.id}</p:column>
-            <p:column headerText="Имя" sortBy="#{h.name}" filterBy="#{h.name}" filterMatchMode="exact">#{h.name}</p:column>
+            <p:column headerText="Имя" sortBy="#{h.name}"
+                      filterBy="#{h.name}" filterMatchMode="exact">#{h.name}</p:column>
             <p:column headerText="Real Hero" sortBy="#{h.realHero}">#{h.realHero}</p:column>
             <p:column headerText="Mood" sortBy="#{h.mood}">#{h.mood}</p:column>
             <p:column headerText="Impact Speed" sortBy="#{h.impactSpeed}">#{h.impactSpeed}</p:column>
-            <p:column headerText="Weapon" sortBy="#{h.weaponType}" filterBy="#{h.weaponType}" filterMatchMode="exact">#{h.weaponType}</p:column>
+            <p:column headerText="Weapon" sortBy="#{h.weaponType}"
+                      filterBy="#{h.weaponType}" filterMatchMode="exact">#{h.weaponType}</p:column>
+
+            <!--связанные объекты-->
+            <p:column headerText="Координаты">
+                #{h.coordinates.x}, #{h.coordinates.y}
+            </p:column>
+            <p:column headerText="Машина">
+                #{h.car != null ? h.car.name : '—'}
+            </p:column>
 
             <p:column headerText="Действия">
                 <p:commandButton value="Ред." icon="pi pi-pencil"
-                                 action="#{humanBeingBean.openEdit(h)}"
+                                 action="#{humanBeingBean.openEdit(h.id)}"
                                  update=":mainForm:dialog"
                                  oncomplete="PF('humanDialog').show()"/>
                 <p:commandButton value="Удалить" icon="pi pi-trash"
-                                 action="#{humanBeingBean.delete(h)}"
+                                 action="#{humanBeingBean.delete(h.id)}"
                                  update="@form" styleClass="ui-button-danger"/>
             </p:column>
         </p:dataTable>
 
-        <!--диалоговое окно-->
-        <p:dialog id="dialog" header="Информация о герое" widgetVar="humanDialog" modal="true" width="500" style="max-height: 80vh; overflow-y: auto;">
+        <!--автообновление таблицы-->
+        <p:poll interval="5"
+                listener="#{humanBeingBean.loadHumans}"
+                update=":mainForm:humansTable"/>
+
+        <p:dialog id="dialog" header="Информация о герое"
+                  widgetVar="humanDialog" modal="true" width="500">
             <p:panelGrid columns="2" layout="grid">
+
                 <p:outputLabel for="name" value="Имя:"/>
-                <p:inputText id="name" value="#{humanBeingBean.selectedHuman.name}" required="true" requiredMessage="Имя обязательно"/>
+                <p:inputText id="name" value="#{humanBeingBean.selectedDto.name}"/>
+                <p:message for="name"/>
 
                 <p:outputLabel for="realHero" value="Real Hero:"/>
-                <p:selectBooleanCheckbox id="realHero" value="#{humanBeingBean.selectedHuman.realHero}"/>
+                <p:selectBooleanCheckbox id="realHero"
+                                         value="#{humanBeingBean.selectedDto.realHero}"/>
+                <p:message for="realHero"/>
 
                 <p:outputLabel for="toothpick" value="Has Toothpick:"/>
-                <p:selectBooleanCheckbox id="toothpick" value="#{humanBeingBean.selectedHuman.hasToothpick}"/>
+                <p:selectBooleanCheckbox id="toothpick"
+                                         value="#{humanBeingBean.selectedDto.hasToothpick}"/>
 
                 <p:outputLabel for="mood" value="Настроение:"/>
-                <p:selectOneMenu id="mood" value="#{humanBeingBean.selectedHuman.mood}">
-                    <f:selectItems value="#{humanBeingBean.moods}" var="m" itemLabel="#{m}" itemValue="#{m}"/>
+                <p:selectOneMenu id="mood" value="#{humanBeingBean.selectedDto.mood}">
+                    <f:selectItems value="#{humanBeingBean.moods}" var="m"
+                                   itemLabel="#{m}" itemValue="#{m}"/>
                 </p:selectOneMenu>
+                <p:message for="mood"/>
 
                 <p:outputLabel for="speed" value="Impact Speed:"/>
-                <p:inputNumber id="speed" value="#{humanBeingBean.selectedHuman.impactSpeed}" maxValue="95"/>
+                <p:inputNumber id="speed"
+                               value="#{humanBeingBean.selectedDto.impactSpeed}"/>
+                <p:message for="speed"/>
 
                 <p:outputLabel for="weapon" value="Оружие:"/>
-                <p:selectOneMenu id="weapon" value="#{humanBeingBean.selectedHuman.weaponType}">
+                <p:selectOneMenu id="weapon"
+                                 value="#{humanBeingBean.selectedDto.weaponType}">
                     <f:selectItem itemLabel="Нет" itemValue="#{null}"/>
-                    <f:selectItems value="#{humanBeingBean.weaponTypes}" var="w" itemLabel="#{w}" itemValue="#{w}"/>
+                    <f:selectItems value="#{humanBeingBean.weaponTypes}" var="w"
+                                   itemLabel="#{w}" itemValue="#{w}"/>
                 </p:selectOneMenu>
 
                 <p:outputLabel for="coordX" value="Координата X:"/>
-                <p:inputNumber id="coordX" value="#{humanBeingBean.coordX}" maxValue="977"/>
+                <p:inputNumber id="coordX"
+                               value="#{humanBeingBean.selectedDto.coordX}"/>
+                <p:message for="coordX"/>
 
                 <p:outputLabel for="coordY" value="Координата Y:"/>
-                <p:inputNumber id="coordY" value="#{humanBeingBean.coordY}"/>
+                <p:inputNumber id="coordY"
+                               value="#{humanBeingBean.selectedDto.coordY}"/>
+                <p:message for="coordY"/>
 
                 <p:outputLabel for="carName" value="Машина (Имя):"/>
-                <p:inputText id="carName" value="#{humanBeingBean.carName}" placeholder="Оставьте пустым, если нет"/>
+                <p:inputText id="carName"
+                             value="#{humanBeingBean.selectedDto.carName}"
+                             placeholder="Оставьте пустым, если нет"/>
 
                 <p:outputLabel for="carCool" value="Машина крутая?"/>
-                <p:selectBooleanCheckbox id="carCool" value="#{humanBeingBean.carCool}"/>
+                <p:selectBooleanCheckbox id="carCool"
+                                         value="#{humanBeingBean.selectedDto.carCool}"/>
             </p:panelGrid>
 
             <br/>
-            <!--сохранить-->
-            <p:commandButton value="Сохранить" action="#{humanBeingBean.save}"
+            <p:commandButton value="Сохранить"
+                             action="#{humanBeingBean.save}"
                              update="@form"
-                             oncomplete="PF('humanDialog').hide()"/>
+                             oncomplete="if (!args.validationFailed) PF('humanDialog').hide()"/>
         </p:dialog>
-
     </h:form>
 </h:body>
 </html>

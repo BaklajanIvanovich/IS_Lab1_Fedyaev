@@ -6,143 +6,116 @@ import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
-import org.example.entity.Car;
-import org.example.entity.Coordinates;
+import org.example.dto.HumanBeingDto;
 import org.example.entity.HumanBeing;
 import org.example.enums.Mood;
 import org.example.enums.WeaponType;
+import org.example.exception.BusinessException;
 import org.example.service.HumanBeingService;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @Named
 @ViewScoped
 public class HumanBeingBean implements Serializable {
+
+    private static final Logger LOG = Logger.getLogger(HumanBeingBean.class.getName());
 
     @Inject
     private HumanBeingService service;
 
     private List<HumanBeing> humans;
     private List<HumanBeing> filteredHumans;
-
-    private HumanBeing selectedHuman;
-
-    private Long coordX;
-    private Long coordY;
-    private String carName;
-    private Boolean carCool;
+    private HumanBeingDto selectedDto;
 
     @PostConstruct
     public void init() {
         loadHumans();
-        selectedHuman = createEmptyHuman();
+        selectedDto = createEmptyDto();
     }
 
-    // метод для пустышки
-    private HumanBeing createEmptyHuman() {
-        HumanBeing human = new HumanBeing();
-
-        Coordinates coords = new Coordinates();
-        coords.setX(0);
-        coords.setY(0);
-        human.setCoordinates(coords);
-        human.setCar(null);
-        human.setRealHero(false);
-        human.setHasToothpick(false);
-        human.setMood(Mood.SORROW);
-        human.setImpactSpeed(0);
-        human.setWeaponType(null);
-
-        return human;
+    private HumanBeingDto createEmptyDto() {
+        HumanBeingDto dto = new HumanBeingDto();
+        dto.setCoordX(0L);
+        dto.setCoordY(0L);
+        dto.setRealHero(false);
+        dto.setHasToothpick(false);
+        dto.setMood(Mood.SORROW);
+        dto.setImpactSpeed(0);
+        dto.setWeaponType(null);
+        dto.setCarName(null);
+        dto.setCarCool(null);
+        return dto;
     }
 
     public void loadHumans() {
         humans = service.findAll();
     }
 
-    // открыть окошко создания
     public void openNew() {
-        selectedHuman = createEmptyHuman();
-        coordX = null;
-        coordY = null;
-        carName = null;
-        carCool = null;
+        selectedDto = createEmptyDto();
     }
 
-    // Открыть окошко редактирования
-    public void openEdit(HumanBeing human) {
-        this.selectedHuman = human;
-        this.coordX = human.getCoordinates() != null ? human.getCoordinates().getX() : null;
-        this.coordY = human.getCoordinates() != null ? human.getCoordinates().getY() : null;
-        if (human.getCar() != null) {
-            this.carName = human.getCar().getName();
-            this.carCool = human.getCar().getCool();
-        } else {
-            this.carName = null;
-            this.carCool = null;
+    public void openEdit(Integer id) {
+        try {
+            selectedDto = service.getDtoById(id);
+        } catch (BusinessException e) {
+            addMessage(FacesMessage.SEVERITY_WARN, "Ошибка", e.getMessage());
+        } catch (Exception e) {
+            LOG.log(Level.SEVERE, "Ошибка при загрузке героя id=" + id, e);
+            addMessage(FacesMessage.SEVERITY_ERROR, "Ошибка",
+                    "Не удалось загрузить героя. Попробуйте позже.");
         }
     }
 
     public void save() {
         try {
-            if (selectedHuman.getCoordinates() == null) {
-                selectedHuman.setCoordinates(new Coordinates());
-            }
-            selectedHuman.getCoordinates().setX(coordX != null ? coordX : 0);
-            selectedHuman.getCoordinates().setY(coordY != null ? coordY : 0);
-
-            if (carName != null || carCool != null) {
-                if (selectedHuman.getCar() == null) {
-                    selectedHuman.setCar(new Car());
-                }
-                selectedHuman.getCar().setName(carName);
-                selectedHuman.getCar().setCool(carCool);
+            if (selectedDto.getId() == null) {
+                service.create(selectedDto);
+                addMessage(FacesMessage.SEVERITY_INFO, "Успех", "Герой создан");
             } else {
-                selectedHuman.setCar(null);
-            }
-
-            if (selectedHuman.getId() == null) {
-                service.create(selectedHuman);
-                addMessage("Успех", "Герой создан");
-            } else {
-                service.update(selectedHuman);
-                addMessage("Успех", "Герой обновлен");
+                service.update(selectedDto);
+                addMessage(FacesMessage.SEVERITY_INFO, "Успех", "Герой обновлен");
             }
             loadHumans();
+        } catch (BusinessException e) {
+            addMessage(FacesMessage.SEVERITY_WARN, "Ошибка", e.getMessage());
         } catch (Exception e) {
-            addMessage("Ошибка", "Не удалось сохранить: " + e.getMessage());
+            LOG.log(Level.SEVERE, "Ошибка при сохранении героя", e);
+            addMessage(FacesMessage.SEVERITY_ERROR, "Ошибка",
+                    "Произошла техническая ошибка при сохранении. Попробуйте позже.");
         }
     }
 
-    public void delete(HumanBeing human) {
+    public void delete(Integer id) {
         try {
-            service.delete(human.getId());
+            service.delete(id);
             loadHumans();
-            addMessage("Успех", "Герой удален");
+            addMessage(FacesMessage.SEVERITY_INFO, "Успех", "Герой удален");
+        } catch (BusinessException e) {
+            addMessage(FacesMessage.SEVERITY_WARN, "Ошибка", e.getMessage());
         } catch (Exception e) {
-            addMessage("Ошибка", "Нельзя удалить: " + e.getMessage());
+            LOG.log(Level.SEVERE, "Ошибка при удалении героя id=" + id, e);
+            addMessage(FacesMessage.SEVERITY_ERROR, "Ошибка",
+                    "Произошла техническая ошибка при удалении. Попробуйте позже.");
         }
     }
 
-    private void addMessage(String summary, String detail) {
+    private void addMessage(FacesMessage.Severity severity, String summary, String detail) {
         FacesContext.getCurrentInstance().addMessage(null,
-                new FacesMessage(FacesMessage.SEVERITY_INFO, summary, detail));
+                new FacesMessage(severity, summary, detail));
     }
 
     public List<HumanBeing> getHumans() { return humans; }
     public List<HumanBeing> getFilteredHumans() { return filteredHumans; }
     public void setFilteredHumans(List<HumanBeing> filteredHumans) { this.filteredHumans = filteredHumans; }
-    public HumanBeing getSelectedHuman() { return selectedHuman; }
-    public void setSelectedHuman(HumanBeing selectedHuman) { this.selectedHuman = selectedHuman; }
-    public Long getCoordX() { return coordX; }
-    public void setCoordX(Long coordX) { this.coordX = coordX; }
-    public Long getCoordY() { return coordY; }
-    public void setCoordY(Long coordY) { this.coordY = coordY; }
-    public String getCarName() { return carName; }
-    public void setCarName(String carName) { this.carName = carName; }
-    public Boolean getCarCool() { return carCool; }
-    public void setCarCool(Boolean carCool) { this.carCool = carCool; }
+
+    public HumanBeingDto getSelectedDto() { return selectedDto; }
+    public void setSelectedDto(HumanBeingDto selectedDto) { this.selectedDto = selectedDto; }
+
     public Mood[] getMoods() { return Mood.values(); }
     public WeaponType[] getWeaponTypes() { return WeaponType.values(); }
 }

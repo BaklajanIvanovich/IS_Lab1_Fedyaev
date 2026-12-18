@@ -14,6 +14,7 @@
     <p:button outcome="index" value="На главную" icon="pi pi-home" />
 
     <h:form>
+        <p:growl id="specialMessages" showDetail="true" />
         <p:panel header="Среднее значение Impact Speed">
             <p:commandButton value="Рассчитать" action="#{specialBean.calculateAverage}" update="resultPanel" />
             <p:outputPanel id="resultPanel">
